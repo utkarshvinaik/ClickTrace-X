@@ -314,8 +314,8 @@ footer {
       onclick="showPage('attack')">Attack Demo</button>
     <button data-page="defense"
       onclick="showPage('defense')">Defense</button>
-    <button data-page="location"
-      onclick="showPage('location')">Location Monitor</button>
+    
+    
     <button data-page="report"
       onclick="showPage('report')">Activity</button>
   </nav>
@@ -505,102 +505,7 @@ footer {
 </section>
 
 <!-- LOCATION -->
-<section id="location" class="section">
-  <div class="section-title">
-    <h1>Location Monitor</h1>
-    <p>Consent-based sharing and protected viewing.</p>
-  </div>
 
-  <div class="grid">
-    <div class="card">
-      <h3>Sharing Session</h3>
-
-      <div class="session-timer">
-        <div class="timer-top">
-          <span>Session Status</span>
-          <span id="sessionStatus">Inactive</span>
-        </div>
-
-        <div class="timer-clock" id="countdown">15:00</div>
-
-        <div class="timer-track">
-          <div id="timerProgress"></div>
-        </div>
-
-        <p class="small muted">
-          Session expires after 15 minutes.
-        </p>
-      </div>
-
-      <button class="action" onclick="generateLink()">
-        Generate Link
-      </button>
-
-      <div id="shareResult" class="result">
-        No session created.
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>Viewer Authentication</h3>
-
-      <div class="password-row">
-        <input id="viewerPassword" type="password"
-          placeholder="Viewer Password">
-
-        <button id="togglePasswordBtn"
-          class="action secondary"
-          onclick="togglePassword()">
-          Show
-        </button>
-      </div>
-
-      <button class="action" onclick="unlockViewer()">
-        Unlock Viewer
-      </button>
-
-      <p id="viewerStatus">Viewer locked.</p>
-    </div>
-  </div>
-
-  <div class="card">
-    <h3>Share From This Device</h3>
-    <p>
-      Location is requested only after your permission.
-      Approved coordinates are sent to the temporary session.
-    </p>
-
-    <button class="action"
-      onclick="shareMyLocation(false)">
-      Share Approximate
-    </button>
-
-    <button class="action secondary"
-      onclick="shareMyLocation(true)">
-      Share Precise
-    </button>
-
-    <p id="sharingStatus">Not sharing.</p>
-  </div>
-
-  <div class="card">
-    <h3>Location Map</h3>
-    <p id="coordinates">
-      Waiting for approved location...
-    </p>
-    <div id="map"></div>
-  </div>
-
-  <div class="card">
-    <h3>Emergency Session Control</h3>
-
-    <button class="action danger" onclick="stopSharing()">
-      Stop Sharing
-    </button>
-
-    <p id="stopStatus"></p>
-  </div>
-</section>
 
 <!-- ACTIVITY -->
 <section id="report" class="section">
@@ -710,7 +615,38 @@ async function scanQR() {
   result.textContent = "Analyzing QR content...";
 
   const form = new FormData();
-  form.append("qr_image", input.files[0]);
+  
+  try {
+    const file = input.files[0];
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+
+    if (scale < 1 || file.size > 5 * 1024 * 1024) {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+
+      canvas.getContext("2d").drawImage(
+        bitmap, 0, 0, canvas.width, canvas.height
+      );
+
+      const blob = await new Promise(resolve =>
+        canvas.toBlob(resolve, "image/jpeg", 0.92)
+      );
+
+      if (!blob) throw new Error("Image conversion failed.");
+
+      form.append("qr_image", blob, "qr_image.jpg");
+    } else {
+      form.append("qr_image", file);
+    }
+
+    bitmap.close();
+  } catch (error) {
+    result.textContent = "Unable to process image. Try a PNG or JPEG.";
+    return;
+  }
+
 
   try {
     const response = await fetch("/api/universal-qr", {

@@ -28,7 +28,13 @@ import html
 app = Flask(__name__)
 app.register_blueprint(report_bp)
 app.register_blueprint(universal_qr)
-app.register_blueprint(sharing)
+# Location sharing disabled
+
+# Disabled: @app.route("/weather")
+def weather_page():
+    return render_template("weather.html")
+
+
 
 # Maximum QR image size: 5 MB
 MAX_QR_SIZE = 5 * 1024 * 1024
@@ -663,7 +669,7 @@ def stop_session():
 # LOCATION DASHBOARD
 # ----------------------------------------
 
-@app.route("/location-dashboard")
+# Disabled: @app.route("/location-dashboard")
 def location_dashboard():
     return page("Location Dashboard", """
     <h1>Location Security Dashboard</h1>
@@ -709,7 +715,7 @@ def privacy():
 # LOCATION SHARING LINK GENERATOR
 # ----------------------------------------
 
-@app.route("/generate-link")
+# Disabled: @app.route("/generate-link")
 def generate_link_page():
     return page("Generate Link", """
     <h1>Location Sharing Link Generator</h1>
@@ -780,7 +786,7 @@ def generate_link_page():
 # PASSWORD-PROTECTED LOCATION VIEWER
 # ----------------------------------------
 
-@app.route("/viewer/<token>")
+# Disabled: @app.route("/viewer/<token>")
 def location_viewer(token):
     session = share_sessions.get(token)
 
@@ -930,7 +936,7 @@ def location_viewer(token):
 # VIEWER AUTHENTICATION API
 # ----------------------------------------
 
-@app.route("/viewer-data/<token>", methods=["POST"])
+# Disabled: @app.route("/viewer-data/<token>", methods=["POST"])
 def viewer_data(token):
     session = share_sessions.get(token)
 
