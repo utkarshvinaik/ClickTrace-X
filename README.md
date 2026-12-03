@@ -1,53 +1,89 @@
-# ClickTrace X
-## Universal QR Security Analyzer
+# ClickTrace X — Universal QR Security Analyzer
 
-### Project Overview
-ClickTrace X is a Python Flask-based cybersecurity project designed to decode and analyze different types of QR codes. It identifies potential security risks and provides recommendations to help users make safer decisions.
+ClickTrace X is a web-based cybersecurity application designed to analyze QR codes and identify potential security risks before users access their destinations.
 
-### Supported QR Types
-- Website URLs
-- UPI Payments
-- Wi-Fi Networks
-- Geographic Locations
-- Contact Information
-- Text and Communication QR Codes
+## Features
 
-### Key Features
-- QR image upload and decoding
-- Automatic QR content classification
-- Rule-based URL security analysis
-- Risk scores and security warnings
-- QR phishing attack simulation
-- Application-level blocking decision
-- Downloadable PDF investigation reports
+- Universal QR code detection and decoding
+- Phishing URL analysis
+- Rule-based heuristic risk scoring
+- Manual URL analysis
+- PDF investigation report generation
+- Educational attack and defense simulation
+- Consent-based location sharing
 
-### Technologies Used
-- Python
-- Flask
-- OpenCV
-- NumPy
-- HTML, CSS and JavaScript
-- ReportLab
+## Technology Stack
 
-### How to Run
-1. Install Python 3.
-2. Open the project folder in Terminal.
-3. Create and activate a virtual environment.
-4. Install dependencies:
+| Technology | Purpose |
+|---|---|
+| Python | Backend logic |
+| Flask | Web framework and APIs |
+| OpenCV | QR detection and decoding |
+| NumPy | Image data processing |
+| HTML, CSS, JavaScript | Frontend development |
+| ReportLab | PDF report generation |
 
-   pip install -r requirements.txt
+## Algorithm
 
-5. Start the application:
+The application uses a Weighted Rule-Based Heuristic Risk Scoring Algorithm to identify potential URL security risks.
 
-   python -m flask --app app run --host 127.0.0.1 --port 8080
+| Risk Indicator | Weight |
+|---|---:|
+| HTTP connection | +20 |
+| IP-based URL | +25 |
+| Suspicious keyword | +15 |
+| URL longer than 120 characters | +15 |
+| Embedded credentials | +20 |
 
-6. Open http://127.0.0.1:8080/ in your browser.
+- Time Complexity: O(n)
+- Auxiliary Space Complexity: O(n)
 
-### Security Limitations
-ClickTrace X uses rule-based analysis. A low risk score does not guarantee that a QR code is safe. UPI recipient identity and website authenticity cannot be independently verified by this prototype.
+Complexity applies to URL scoring with a fixed keyword list.
 
-### Project Developers
-Utkarsh Vinaik and Isha Negi
+## Installation
 
-### Purpose
-Educational demonstration of QR phishing detection, security analysis and safer user decisions.
+```bash
+git clone https://github.com/utkarshvinaik/ClickTrace-X.git
+cd ClickTrace-X
+python -m venv .venv
+```
+
+Activate the virtual environment and install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Run the application:
+
+```bash
+python -m flask --app app run --port 8080
+```
+
+Open http://127.0.0.1:8080/ in your browser.
+
+## Limitations
+
+- Rule-based detection cannot identify every malicious URL.
+- Blurry or damaged QR images may not be decoded.
+- Risk scores are heuristic estimates, not verified threat probabilities.
+- Location sharing requires informed user consent.
+- This academic prototype is not production-ready.
+
+## Future Improvements
+
+- Real-time URL reputation checks
+- Improved QR image processing
+- Advanced phishing detection
+- Secure cloud deployment
+
+## Developers
+
+- Utkarsh Vinaik
+- Isha Negi
+
+University of Petroleum and Energy Studies (UPES)
+
+## Disclaimer
+
+This project was developed for academic and educational cybersecurity purposes. It is intended for authorized testing and security awareness.
