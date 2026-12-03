@@ -98,3 +98,5 @@ This project was developed for academic and educational cybersecurity purposes. 
 ![Demo 2](screenshots/Screenshot%202026-12-03%20144250.png)
 
 ![Demo 3](screenshots/Screenshot%202026-12-03%20144405.png)
+## Live Demo
+[Launch ClickTrace X](https://clicktrace-x.onrender.com/)
