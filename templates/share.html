@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Location Sharing - ClickTrace X</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="logo">ClickTrace X</div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+        </div>
+    </nav>
+
+    <h1>Location Sharing Request</h1>
+
+    <h2>Your Privacy Matters</h2>
+
+    <p>
+        The ClickTrace X administrator has
+        requested your location.
+
+        Your location will only be shared
+        if you choose to continue and
+        grant browser permission.
+    </p>
+
+    <div class="privacy-box">
+
+        <h2>Choose Your Privacy Mode</h2>
+
+        <label>
+            <input type="radio"
+                   name="privacy"
+                   value="precise">
+            Share Precise Location
+        </label>
+
+        <br><br>
+
+        <label>
+            <input type="radio"
+                   name="privacy"
+                   value="approximate">
+            Share Approximate Location
+        </label>
+
+        <br><br>
+
+        <button onclick="requestSharing()">
+            Continue to Location Permission
+        </button>
+
+        <button onclick="declineSharing()"
+                style="background:#ff4444;color:white;">
+            Decline Sharing
+        </button>
+
+    </div>
+
+    <p id="share-status">
+        No location has been accessed or shared.
+    </p>
+
+    <script>
+
+        function requestSharing() {
+
+            const selected = document.querySelector(
+                'input[name="privacy"]:checked'
+            );
+
+            if (!selected) {
+                alert("Please select a privacy mode.");
+                return;
+            }
+
+            document.getElementById("share-status")
+                .textContent =
+                "Selected mode: " + selected.value +
+                ". Waiting for browser permission.";
+
+            if (!navigator.geolocation) {
+                document.getElementById("share-status")
+                    .textContent =
+                    "Geolocation is not supported.";
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+
+                function(position) {
+
+                    document.getElementById("share-status")
+                        .textContent =
+                        "Location permission granted. " +
+                        "Sharing is not enabled yet.";
+                },
+
+                function(error) {
+
+                    document.getElementById("share-status")
+                        .textContent =
+                        "Location permission denied or unavailable.";
+                }
+            );
+        }
+
+        function declineSharing() {
+
+            document.getElementById("share-status")
+                .textContent =
+                "Location sharing declined.";
+        }
+
+    </script>
+
+    <p>
+        You can decline without sharing
+        your location.
+    </p>
+
+</body>
+</html>
+

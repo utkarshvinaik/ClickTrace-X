@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Live GPS Map - ClickTrace X</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+
+    <style>
+        #map {
+            height: 420px;
+            max-width: 900px;
+            margin: 25px auto;
+            border: 2px solid #00ff99;
+            border-radius: 12px;
+        }
+
+        .map-controls {
+            margin: 20px auto;
+        }
+
+        .map-info {
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 600px;
+            margin: 20px auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="logo">ClickTrace X</div>
+
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/attack">Attack Lab</a>
+            <a href="/privacy">Privacy Shield</a>
+            <a href="/emergency">Emergency Shield</a>
+            <a href="/sessions">Sessions</a>
+        </div>
+    </nav>
+
+    <h1>Live GPS Location Map</h1>
+
+    <h2>ClickTrace X - Location Simulation Lab</h2>
+
+    <p>
+        This map shows your location only after
+        you grant browser permission.
+        Coordinates remain in this browser.
+    </p>
+
+    <div class="map-controls">
+        <button onclick="startLocation()">
+            Show My Location
+        </button>
+
+        <button onclick="stopLocation()"
+                style="background:#ff4444;color:white;">
+            Stop GPS
+        </button>
+    </div>
+
+    <p id="status">GPS Status: OFF</p>
+
+    <div id="map"></div>
+
+    <div class="map-info">
+        <p id="coordinates">
+            Coordinates: Not available
+        </p>
+
+        <p id="accuracy">
+            Accuracy: Not available
+        </p>
+    </div>
+
+    <a href="/">Back to Home</a>
+
+    <script>
+
+        // Create map
+        const map = L.map("map").setView(
+            [20.5937, 78.9629], 5
+        );
+
+        // Add OpenStreetMap tiles
+        L.tileLayer(
+            "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            {
+                attribution:
+                    '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+            }
+        ).addTo(map);
+
+        let marker = null;
+        let accuracyCircle = null;
+        let watchId = null;
+        let generation = 0;
+
+        function startLocation() {
+
+            if (!navigator.geolocation) {
+                document.getElementById("status")
+                    .textContent =
+                    "Geolocation is not supported.";
+                return;
+            }
+
+            if (watchId !== null) {
+                return;
+            }
+
+            const currentGeneration = ++generation;
+
+            document.getElementById("status")
+                .textContent =
+                "GPS Status: Requesting permission...";
+
+            watchId = navigator.geolocation.watchPosition(
+
+                function(position) {
+
+                    if (currentGeneration !== generation) {
+                        return;
+                    }
+
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    const accuracy = position.coords.accuracy;
+
+                    if (marker === null) {
+                        marker = L.marker([lat, lng]).addTo(map);
+                    } else {
+                        marker.setLatLng([lat, lng]);
+                    }
+
+                    if (accuracyCircle === null) {
+                        accuracyCircle = L.circle(
+                            [lat, lng],
+                            { radius: accuracy }
+                        ).addTo(map);
+                    } else {
+                        accuracyCircle.setLatLng([lat, lng]);
+                        accuracyCircle.setRadius(accuracy);
+                    }
+
+                    map.setView([lat, lng], 16);
+
+                    document.getElementById("status")
+                        .textContent =
+                        "GPS Status: ACTIVE";
+
+                    document.getElementById("coordinates")
+                        .textContent =
+                        "Coordinates: " +
+                        lat.toFixed(6) + ", " +
+                        lng.toFixed(6);
+
+                    document.getElementById("accuracy")
+                        .textContent =
+                        "Accuracy: " +
+                        Math.round(accuracy) + " meters";
+                },
+
+                function(error) {
+                    if (currentGeneration !== generation) {
+                        return;
+                    }
+
+                    stopLocation();
+
+                    document.getElementById("status")
+                        .textContent =
+                        "GPS Error: " + error.message;
+                },
+
+                {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        function stopLocation() {
+
+            generation++;
+
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+
+            document.getElementById("status")
+                .textContent =
+                "GPS Status: STOPPED";
+        }
+
+        window.addEventListener("pagehide", stopLocation);
+
+    </script>
+
+</body>
+</html>

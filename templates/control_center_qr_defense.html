@@ -1,0 +1,511 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClickTrace X | QR Security Lab</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root {
+  --bg:#17191d;--panel:#24252a;--border:#403b42;
+  --rose:#d6b9a9;--text:#f4ede8;--muted:#b3acb1;
+  --green:#a6c6b4;--red:#e39a9f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Arial,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+a{color:var(--rose);overflow-wrap:anywhere}
+#network{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.shell{position:relative;z-index:1;display:flex;min-height:100vh}
+.sidebar{width:245px;flex-shrink:0;padding:25px 15px;background:rgba(23,24,29,.96);border-right:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:12px;padding:8px;margin-bottom:30px}
+.brand-icon{display:grid;place-items:center;background:#3a3135;color:var(--rose);width:42px;height:42px;border-radius:12px;font-size:25px}
+.brand strong{font-size:19px}
+.brand small{display:block;font-size:10px;letter-spacing:1px;color:var(--muted);margin-top:5px}
+.nav{display:flex;flex-direction:column;gap:7px}
+.nav button{text-align:left;border:0;background:transparent;color:var(--muted);padding:14px;border-radius:11px;transition:.25s}
+.nav button:hover,.nav button.active{background:#3a3339;color:white}
+.main{flex:1;min-width:0;padding:30px clamp(16px,4vw,48px)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px}
+.status{color:var(--green);border:1px solid #45604d;background:#29362e;border-radius:25px;padding:9px 12px;font-size:12px}
+.section{display:none;animation:fade .35s ease}
+.section.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.hero{background:linear-gradient(125deg,#353039,#24252d);border:1px solid #51474c;border-radius:24px;padding:clamp(25px,5vw,50px)}
+.hero h1{font-size:clamp(30px,5vw,54px);line-height:1.12;letter-spacing:-1.5px;margin:15px 0}
+.hero p{max-width:600px;color:var(--muted);line-height:1.8}
+.eyebrow{color:var(--rose);font-size:11px;letter-spacing:2px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
+.card{background:rgba(36,37,42,.96);border:1px solid var(--border);border-radius:18px;padding:24px;min-width:0;transition:.25s}
+.card:hover{border-color:#9c8283}
+.card h3{margin-top:0}
+.card p{color:var(--muted);line-height:1.7}
+.action{border:0;border-radius:10px;background:var(--rose);color:#281f20;padding:12px 18px;font-weight:650;margin:5px 5px 5px 0}
+.action:hover{filter:brightness(1.1)}
+.action.secondary{background:#39363d;border:1px solid #62565e;color:white}
+.action.danger{background:#b86672;color:white}
+input{width:100%;padding:13px;border:1px solid #61565c;border-radius:10px;background:#1b1b20;color:white;margin:8px 0}
+input[type=file]{max-width:100%}
+.password-row{display:flex;align-items:center;gap:8px}
+.password-row input{min-width:0;flex:1}
+.result{background:#1b1b20;border:1px solid #403b42;border-radius:12px;padding:17px;margin-top:15px;overflow-wrap:anywhere;line-height:1.7}
+.result ul{padding-left:20px}
+.risk-track,.timer-track{height:9px;border-radius:20px;background:#403b42;overflow:hidden;margin-top:14px}
+#riskProgress,#qrRiskProgress,#timerProgress{width:0;height:100%;background:var(--rose);transition:width .8s ease}
+#map{height:370px;border-radius:12px;margin-top:15px;background:#35363c}
+.session-timer{background:#1b1b20;border:1px solid #51454d;border-radius:13px;padding:18px;margin:15px 0}
+.timer-top{display:flex;justify-content:space-between;color:var(--muted);font-size:13px}
+#sessionStatus{color:var(--rose)}
+.timer-clock{color:var(--rose);font-size:34px;font-weight:700;margin:15px 0;font-variant-numeric:tabular-nums}
+.step{display:flex;align-items:center;gap:12px;margin:12px 0;padding:13px;background:#1c1d22;border-radius:10px}
+.step-number{width:30px;height:30px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;background:#40353b;color:var(--rose)}
+.demo-frame{width:100%;height:680px;border:1px solid #51454d;border-radius:14px;background:#10141f}
+.small{font-size:12px;color:var(--muted)}
+.safe{color:var(--green)}
+.warning{color:var(--red)}
+.hidden{display:none!important}
+footer{text-align:center;color:#938d94;font-size:12px;padding:40px 0 15px}
+@media(max-width:760px){
+.shell{flex-direction:column}
+.sidebar{width:100%;padding:12px}
+.brand{margin-bottom:10px}
+.nav{flex-direction:row;overflow-x:auto}
+.nav button{white-space:nowrap;flex-shrink:0}
+.main{padding:20px 15px}
+.grid{grid-template-columns:1fr}
+.topbar{flex-wrap:wrap}
+.password-row{flex-wrap:wrap}
+.demo-frame{height:750px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="network" aria-hidden="true"></canvas>
+<div class="shell">
+<aside class="sidebar">
+<div class="brand">
+<div class="brand-icon">◎</div>
+<div><strong>clicktrace x.</strong><small>QR SECURITY LAB</small></div>
+</div>
+<nav class="nav">
+<button class="active" onclick="showPage('home')">◈ Overview</button>
+<button onclick="showPage('attack')">◉ Event QR Attack</button>
+<button onclick="showPage('scanner')">⌕ QR Security Scanner</button>
+<button onclick="showPage('defense')">◇ Defense Center</button>
+<button onclick="showPage('location')">⌖ Location Monitor</button>
+<button onclick="showPage('report')">▤ Activity Overview</button>
+</nav>
+</aside>
+
+<main class="main">
+<div class="topbar">
+<span>ClickTrace X / Security Operations</span>
+<span class="status">● SYSTEM ACTIVE</span>
+</div>
+
+<section id="home" class="section active">
+<div class="hero">
+<div class="eyebrow">QR PHISHING AWARENESS / EXPERIMENT 01</div>
+<h1>Scan before you trust.</h1>
+<p>A QR code may look harmless, but its destination could lead to an unfamiliar website. Explore a simulated college event registration scenario and learn how to inspect QR links before sharing personal information.</p>
+<button class="action" onclick="showPage('attack')">Start Attack Simulation</button>
+<button class="action secondary" onclick="showPage('scanner')">Open QR Scanner</button>
+</div>
+<div class="grid">
+<div class="card"><h3>01 — Event QR Attack</h3><p>Explore a simulated hackathon registration page reached through a QR code.</p><button class="action secondary" onclick="showPage('attack')">Explore Scenario</button></div>
+<div class="card"><h3>02 — QR Security Scanner</h3><p>Upload a QR image, reveal its destination and analyze common warning signs.</p><button class="action secondary" onclick="showPage('scanner')">Analyze QR</button></div>
+<div class="card"><h3>03 — Defense Center</h3><p>Learn how URL inspection and independent event verification reduce phishing risks.</p><button class="action secondary" onclick="showPage('defense')">View Defense</button></div>
+<div class="card"><h3>04 — Location Privacy</h3><p>Explore consent-based location sharing, authenticated viewing and session controls.</p><button class="action secondary" onclick="showPage('location')">Open Monitor</button></div>
+</div>
+</section>
+
+<section id="attack" class="section">
+<h1>Event QR Attack Simulation</h1>
+<p class="small">Controlled educational demonstration using fictional data.</p>
+<div class="card">
+<h3>Scenario: CampusTech Hackathon</h3>
+<div class="step"><span class="step-number">1</span>A student encounters an event registration QR.</div>
+<div class="step"><span class="step-number">2</span>The QR opens an unfamiliar registration website.</div>
+<div class="step"><span class="step-number">3</span>The student enters fictional registration details.</div>
+<div class="step"><span class="step-number">4</span>The simulation reveals the potential phishing risk.</div>
+<p>The registration form below is a local simulation. It does not send entered details to the server.</p>
+<button class="action" onclick="loadEventDemo()">Launch Event Demo</button>
+<button class="action secondary" onclick="showPage('scanner')">Analyze QR First</button>
+</div>
+<div id="eventContainer" class="card hidden" style="margin-top:20px">
+<h3>CampusTech Registration Demo</h3>
+<iframe id="eventFrame" class="demo-frame" title="CampusTech Educational Registration Demo"></iframe>
+</div>
+<div class="card" style="margin-top:20px">
+<h3>What is the attack?</h3>
+<p>This scenario demonstrates QR phishing, also called quishing. A QR code can conceal a destination URL, making it harder for users to recognize an unfamiliar or misleading website before opening it.</p>
+</div>
+</section>
+
+<section id="scanner" class="section">
+<h1>QR Security Scanner</h1>
+<p>Reveal a QR destination and check basic URL indicators.</p>
+<div class="card">
+<h3>Upload QR Image</h3>
+<p>Choose a PNG or JPEG containing a QR code.</p>
+<input id="qrImage" type="file" accept="image/png,image/jpeg">
+<button class="action" onclick="scanQR()">Analyze QR Code</button>
+<div id="qrResult" class="result" aria-live="polite">Waiting for QR image...</div>
+<div class="risk-track"><div id="qrRiskProgress"></div></div>
+<p id="qrRiskLabel" class="small">Risk indicator will appear after scanning.</p>
+<button id="openDemoButton" class="action secondary hidden" onclick="openScannedDemo()">Open Verified Local Demo</button>
+</div>
+<div class="card" style="margin-top:20px">
+<h3>Manual URL Scanner</h3>
+<input id="scanInput" placeholder="https://example.com">
+<button class="action" onclick="scanLink()">Analyze URL</button>
+<div id="scanResult" class="result">Awaiting analysis...</div>
+<div class="risk-track"><div id="riskProgress"></div></div>
+<p id="riskLabel" class="small">Risk score will appear after analysis.</p>
+</div>
+</section>
+
+<section id="defense" class="section">
+<h1>Defense Center</h1>
+<p>Learn how to inspect an event QR before trusting it.</p>
+<div class="grid">
+<div class="card"><h3>Without QR Inspection</h3><p class="warning">Potential exposure scenario</p><p>A student scans a QR and submits information without checking its destination or confirming the event organizer.</p></div>
+<div class="card"><h3>With QR Inspection</h3><p class="safe">Risk-aware decision</p><p>The student reveals the destination, checks warning signs and verifies the event through an official college channel.</p></div>
+</div>
+<div class="card" style="margin-top:20px">
+<h3>Attack vs Defense Comparison</h3>
+<div class="step"><span class="step-number">1</span>Decode the QR without opening the destination.</div>
+<div class="step"><span class="step-number">2</span>Inspect the hostname, HTTPS and URL structure.</div>
+<div class="step"><span class="step-number">3</span>Verify the registration through official channels.</div>
+<div class="step"><span class="step-number">4</span>Avoid entering sensitive information if uncertain.</div>
+<button class="action" onclick="showPage('scanner')">Start Defense Scan</button>
+<p class="small">This scanner is heuristic. A low score does not prove that a website is safe.</p>
+</div>
+</section>
+
+<section id="location" class="section">
+<h1>Location Privacy Monitor</h1>
+<p>Separate consent-based demonstration of location access.</p>
+<div class="grid">
+<div class="card">
+<h3>Sharing Session</h3>
+<div class="session-timer">
+<div class="timer-top"><span>Session Status</span><span id="sessionStatus">Inactive</span></div>
+<div class="timer-clock" id="countdown">15:00</div>
+<div class="timer-track"><div id="timerProgress"></div></div>
+<p class="small">Session expires after 15 minutes.</p>
+</div>
+<button class="action" onclick="generateLink()">Generate Link</button>
+<div id="shareResult" class="result">No session created.</div>
+</div>
+<div class="card">
+<h3>Viewer Authentication</h3>
+<div class="password-row">
+<input id="viewerPassword" type="password" placeholder="Viewer Password">
+<button class="action secondary" id="togglePasswordBtn" onclick="togglePassword()">Show</button>
+</div>
+<button class="action" onclick="unlockViewer()">Unlock Viewer</button>
+<p id="viewerStatus">Viewer locked.</p>
+</div>
+</div>
+<div class="card" style="margin-top:20px">
+<h3>Share From This Device</h3>
+<p>Your browser will request location permission. Approved coordinates will be sent to the temporary demonstration session.</p>
+<button class="action" onclick="shareMyLocation(false)">Share Approximate</button>
+<button class="action secondary" onclick="shareMyLocation(true)">Share Precise</button>
+<p id="sharingStatus">Not sharing.</p>
+</div>
+<div class="card" style="margin-top:20px">
+<h3>Location Map</h3>
+<p id="coordinates">Waiting for approved location...</p>
+<div id="map"></div>
+</div>
+<div class="card" style="margin-top:20px">
+<h3>Emergency Session Control</h3>
+<button class="action danger" onclick="stopSharing()">Stop Sharing</button>
+<p id="stopStatus"></p>
+</div>
+</section>
+
+<section id="report" class="section">
+<h1>Activity Overview</h1>
+<div class="grid">
+<div class="card"><h3>QR Codes Analyzed</h3><h1 id="qrCount">0</h1></div>
+<div class="card"><h3>URLs Analyzed</h3><h1 id="scanCount">0</h1></div>
+<div class="card"><h3>Location Updates</h3><h1 id="locationCount">0</h1></div>
+<div class="card"><h3>Event Simulation</h3><p id="demoStatus">Not launched</p></div>
+</div>
+<p class="small">Counts are temporary and reset on refresh.</p>
+</section>
+
+<footer>ClickTrace X — QR Phishing Awareness Lab
+<p>Developed by Utkarsh Vinaik & Isha Negi</p></footer>
+</main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const pageNames=["home","attack","scanner","defense","location","report"];
+let sessionToken="",viewerPassword="",viewerUnlocked=false;
+let viewerTimer=null,map=null,marker=null;
+let scanCount=0,qrCount=0,locationCount=0;
+let sessionCountdownInterval=null,sessionExpiresAt=0,decodedQR="";
+const SESSION_SECONDS=900;
+
+function setText(id,value){
+ const el=document.getElementById(id);
+ if(el)el.textContent=value;
+}
+function showPage(id){
+ document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===id));
+ document.querySelectorAll(".nav button").forEach((b,i)=>b.classList.toggle("active",pageNames[i]===id));
+ if(id==="location")setTimeout(()=>{initializeMap();if(map)map.invalidateSize()},150);
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function loadEventDemo(){
+ const container=document.getElementById("eventContainer");
+ const frame=document.getElementById("eventFrame");
+ container.classList.remove("hidden");
+ if(!frame.getAttribute("src"))frame.src="/event-demo";
+ setText("demoStatus","Launched");
+ container.scrollIntoView({behavior:"smooth"});
+}
+function openScannedDemo(){
+ const expected=new URL("/event-demo",location.origin).href;
+ if(decodedQR!==expected){alert("Only the verified local demo can be opened here.");return}
+ showPage("attack");loadEventDemo();
+}
+async function scanQR(){
+ const input=document.getElementById("qrImage");
+ const result=document.getElementById("qrResult");
+ const openButton=document.getElementById("openDemoButton");
+ openButton.classList.add("hidden");decodedQR="";
+ document.getElementById("qrRiskProgress").style.width="0%";
+ setText("qrRiskLabel","Waiting for analysis.");
+ if(!input.files.length){result.textContent="Select a QR image first.";return}
+ result.textContent="Decoding QR image...";
+ const form=new FormData();form.append("qr_image",input.files[0]);
+ try{
+  const response=await fetch("/qr-scan",{method:"POST",body:form});
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error||"Scan failed");
+  decodedQR=data.decoded_url;
+  result.replaceChildren();
+  const title=document.createElement("h3");
+  title.textContent=data.status+" — "+data.score+"/100";
+  const destination=document.createElement("p");
+  destination.textContent="Destination: "+decodedQR;
+  const list=document.createElement("ul");
+  data.warnings.forEach(w=>{const li=document.createElement("li");li.textContent=w;list.appendChild(li)});
+  result.append(title,destination,list);
+  document.getElementById("qrRiskProgress").style.width=data.score+"%";
+  setText("qrRiskLabel","Risk Score: "+data.score+"/100 — "+data.status);
+  qrCount++;setText("qrCount",qrCount);
+  const expected=new URL("/event-demo",location.origin).href;
+  if(decodedQR===expected)openButton.classList.remove("hidden");
+ }catch(error){result.textContent="QR Scan Error: "+error.message}
+}
+async function scanLink(){
+ const value=document.getElementById("scanInput").value.trim();
+ const result=document.getElementById("scanResult");
+ if(!value){result.textContent="Enter a URL.";return}
+ let url;
+ try{
+  url=new URL(value.includes("://")?value:"https://"+value);
+  if(!["http:","https:"].includes(url.protocol))throw Error();
+ }catch{result.textContent="Invalid URL.";return}
+ let score=0;const warnings=[];
+ if(url.protocol==="http:"){score+=20;warnings.push("HTTPS is not enabled.")}
+ if(/^\d{1,3}(\.\d{1,3}){3}$/.test(url.hostname)){score+=25;warnings.push("IP address used instead of domain.")}
+ ["urgent-login","verify-account","free-gift","track-location","verify-now","claim-prize","account-suspended"].forEach(word=>{
+  if(url.href.toLowerCase().includes(word)){score+=15;warnings.push("Suspicious keyword: "+word)}
+ });
+ if(url.href.length>120){score+=15;warnings.push("Unusually long URL.")}
+ if(url.username||url.password){score+=20;warnings.push("URL contains embedded user information.")}
+ score=Math.min(score,100);
+ const status=score>=50?"High Risk":score>=20?"Caution":"No Obvious Flags";
+ result.replaceChildren();
+ const title=document.createElement("h3");title.textContent=status+" — "+score+"/100";
+ const detail=document.createElement("p");
+ detail.textContent=warnings.length?warnings.join(" | "):"No obvious flags found. Safety is not guaranteed.";
+ result.append(title,detail);
+ document.getElementById("riskProgress").style.width=score+"%";
+ setText("riskLabel","Risk Score: "+score+"/100 — "+status);
+ scanCount++;setText("scanCount",scanCount);
+}
+function initializeMap(){
+ if(map||typeof L==="undefined")return;
+ map=L.map("map").setView([22.5,79],5);
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+ {attribution:"&copy; OpenStreetMap contributors",maxZoom:19}).addTo(map);
+}
+function showMarker(lat,lng){
+ initializeMap();if(!map)return;
+ if(marker)map.removeLayer(marker);
+ marker=L.marker([lat,lng]).addTo(map);
+ map.setView([lat,lng],12);
+ setText("coordinates","Latitude: "+lat+" | Longitude: "+lng);
+}
+function togglePassword(){
+ const input=document.getElementById("viewerPassword");
+ const button=document.getElementById("togglePasswordBtn");
+ const visible=input.type==="password";
+ input.type=visible?"text":"password";
+ button.textContent=visible?"Hide":"Show";
+}
+function startSessionCountdown(){
+ clearInterval(sessionCountdownInterval);
+ sessionExpiresAt=Date.now()+SESSION_SECONDS*1000;
+ setText("sessionStatus","Active");updateSessionCountdown();
+ sessionCountdownInterval=setInterval(updateSessionCountdown,1000);
+}
+function updateSessionCountdown(){
+ const remaining=Math.max(0,Math.ceil((sessionExpiresAt-Date.now())/1000));
+ const minutes=Math.floor(remaining/60),seconds=remaining%60;
+ setText("countdown",String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0"));
+ document.getElementById("timerProgress").style.width=(remaining/SESSION_SECONDS*100)+"%";
+ if(remaining===0){
+  stopSessionCountdown("Expired");sessionToken="";viewerUnlocked=false;
+  if(viewerTimer)clearInterval(viewerTimer);viewerTimer=null;
+  if(marker&&map){map.removeLayer(marker);marker=null}
+  setText("viewerStatus","Session expired.");
+  setText("coordinates","Location access expired.");
+  setText("sharingStatus","Session expired.");
+ }
+}
+function stopSessionCountdown(status="Stopped"){
+ clearInterval(sessionCountdownInterval);sessionCountdownInterval=null;
+ setText("sessionStatus",status);
+}
+async function generateLink(){
+ setText("shareResult","Creating session...");
+ try{
+  const response=await fetch("/sharing/create",{method:"POST"});
+  if(!response.ok)throw Error("Server error "+response.status);
+  const data=await response.json();
+  sessionToken=data.token;viewerPassword=data.viewer_password;viewerUnlocked=false;
+  if(viewerTimer)clearInterval(viewerTimer);viewerTimer=null;
+  const input=document.getElementById("viewerPassword");
+  input.value=viewerPassword;input.type="password";
+  setText("togglePasswordBtn","Show");
+  setText("viewerStatus","Viewer locked.");
+  setText("sharingStatus","Not sharing.");
+  setText("stopStatus","");
+  setText("coordinates","Waiting for approved location...");
+  if(marker&&map){map.removeLayer(marker);marker=null}
+  const result=document.getElementById("shareResult");result.replaceChildren();
+  const label=document.createElement("p");label.textContent="Sharing Link:";
+  const link=document.createElement("a");link.href=data.share_url;link.textContent=data.share_url;
+  const password=document.createElement("p");password.textContent="Viewer Password: "+viewerPassword;
+  const copy=document.createElement("button");copy.className="action secondary";copy.textContent="Copy Link";
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText(data.share_url);copy.textContent="Copied"}catch{copy.textContent="Copy manually"}};
+  result.append(label,link,password,copy);startSessionCountdown();
+ }catch(error){setText("shareResult","Unable to create session: "+error.message)}
+}
+async function unlockViewer(){
+ if(!sessionToken){setText("viewerStatus","Generate a session first.");return}
+ viewerPassword=document.getElementById("viewerPassword").value;
+ if(!viewerPassword){setText("viewerStatus","Enter viewer password.");return}
+ await refreshViewer();
+ if(viewerUnlocked&&!viewerTimer)viewerTimer=setInterval(refreshViewer,3000);
+}
+async function refreshViewer(){
+ if(!sessionToken||!viewerPassword)return;
+ try{
+  const response=await fetch("/viewer-data/"+encodeURIComponent(sessionToken),
+  {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:viewerPassword})});
+  if(!response.ok){
+   viewerUnlocked=false;setText("viewerStatus","Incorrect password or expired session.");
+   if(viewerTimer)clearInterval(viewerTimer);viewerTimer=null;return;
+  }
+  const data=await response.json();viewerUnlocked=true;setText("viewerStatus","Viewer unlocked.");
+  if(data.location)showMarker(data.location.lat,data.location.lng);
+  else setText("coordinates","Waiting for approved location...");
+ }catch{setText("viewerStatus","Connection failed.")}
+}
+function shareMyLocation(precise){
+ if(!sessionToken){setText("sharingStatus","Generate a session first.");return}
+ if(!navigator.geolocation){setText("sharingStatus","Geolocation unavailable.");return}
+ const token=sessionToken;setText("sharingStatus","Requesting location permission...");
+ navigator.geolocation.getCurrentPosition(async position=>{
+  if(token!==sessionToken)return;
+  let lat=position.coords.latitude,lng=position.coords.longitude;
+  if(!precise){lat=Math.round(lat*10)/10;lng=Math.round(lng*10)/10}
+  try{
+   const response=await fetch("/sharing/"+encodeURIComponent(token)+"/location",
+   {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lat,lng})});
+   if(!response.ok)throw Error("Inactive");
+   locationCount++;setText("locationCount",locationCount);
+   setText("sharingStatus","Location shared with permission.");
+   if(viewerUnlocked)await refreshViewer();
+  }catch{setText("sharingStatus","Sharing failed or session expired.")}
+ },()=>setText("sharingStatus","Permission denied or unavailable."),
+ {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+async function stopSharing(){
+ if(!sessionToken){setText("stopStatus","No active session.");return}
+ try{
+  const response=await fetch("/sharing/"+encodeURIComponent(sessionToken)+"/stop",{method:"POST"});
+  if(!response.ok)throw Error("Stop failed");
+  sessionToken="";viewerUnlocked=false;stopSessionCountdown("Stopped");
+  if(viewerTimer)clearInterval(viewerTimer);viewerTimer=null;
+  if(marker&&map){map.removeLayer(marker);marker=null}
+  setText("coordinates","Location access stopped.");
+  setText("viewerStatus","Viewer locked.");
+  setText("stopStatus","Session terminated.");
+  setText("sharingStatus","Sharing disabled.");
+ }catch(error){setText("stopStatus",error.message)}
+}
+(function startNetwork(){
+ const canvas=document.getElementById("network"),ctx=canvas.getContext("2d");
+ if(!ctx)return;
+ const mouse={x:-999,y:-999};
+ let dots=[],width=0,height=0;
+ const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ function resize(){
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  width=window.innerWidth;height=window.innerHeight;
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const count=Math.min(65,Math.max(25,Math.floor(width*height/16000)));
+  dots=Array.from({length:count},()=>({
+   x:Math.random()*width,y:Math.random()*height,
+   vx:(Math.random()-.5)*.42,vy:(Math.random()-.5)*.42,r:Math.random()*1.4+1
+  }));
+ }
+ function draw(){
+  ctx.clearRect(0,0,width,height);
+  for(let i=0;i<dots.length;i++){
+   const p=dots[i];
+   if(!reducedMotion){
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0||p.x>width)p.vx*=-1;
+    if(p.y<0||p.y>height)p.vy*=-1;
+   }
+   for(let j=i+1;j<dots.length;j++){
+    const q=dots[j],distance=Math.hypot(p.x-q.x,p.y-q.y);
+    if(distance<125){
+     ctx.strokeStyle="rgba(214,185,169,"+((1-distance/125)*.28)+")";
+     ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+    }
+   }
+   const distance=Math.hypot(p.x-mouse.x,p.y-mouse.y);
+   if(!reducedMotion&&distance<110&&distance>0){
+    p.x+=(p.x-mouse.x)/distance*.25;p.y+=(p.y-mouse.y)/distance*.25;
+   }
+   ctx.fillStyle="#d6b9a9";ctx.globalAlpha=.45;
+   ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+  }
+  if(!reducedMotion)requestAnimationFrame(draw);
+ }
+ window.addEventListener("pointermove",e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+ window.addEventListener("pointerleave",()=>{mouse.x=-999;mouse.y=-999});
+ window.addEventListener("resize",resize);
+ resize();draw();
+})();
+</script>
+</body>
+</html>

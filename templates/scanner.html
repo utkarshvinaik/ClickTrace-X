@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Link Scanner - ClickTrace X</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="logo">ClickTrace X</div>
+
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/scanner">Link Scanner</a>
+        </div>
+    </nav>
+
+    <h1>Suspicious Link Scanner</h1>
+
+    <p>
+        Check a website link for common
+        suspicious patterns.
+    </p>
+
+    <form method="POST" action="/scanner">
+
+        <input
+            type="text"
+            name="url"
+            placeholder="Enter website URL"
+            value="{{ scanned_url | default('', true) | e }}"
+            required
+        >
+
+        <br><br>
+
+        <button type="submit">Scan Link</button>
+
+    </form>
+
+    {% if result %}
+
+    <div class="scan-result">
+
+        <h2>Security Scan Result</h2>
+
+        <h3>Status: {{ result.status }}</h3>
+
+        <h2>Risk Score: {{ result.score }}/100</h2>
+
+        <h3>Detected Warnings:</h3>
+
+        <ul>
+            {% for warning in result.warnings %}
+                <li>{{ warning }}</li>
+            {% endfor %}
+        </ul>
+
+        <h3>Prevention Advice:</h3>
+
+        <p>
+            Avoid sharing passwords, personal
+            information, or location with
+            untrusted websites.
+        </p>
+
+    </div>
+
+    {% endif %}
+
+    <hr>
+
+    <p>Developed by Utkarsh Vinaik & Isha Negi</p>
+
+</body>
+</html>

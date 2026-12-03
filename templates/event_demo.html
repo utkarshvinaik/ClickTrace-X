@@ -1,0 +1,404 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusTech 2026 | QR Phishing Lab</title>
+
+<style>
+:root {
+  --bg:#10141f;
+  --card:#1c2332;
+  --accent:#9dc9f5;
+  --text:#f5f7fb;
+  --muted:#aeb9cb;
+  --green:#a6c6b4;
+  --red:#e39a9f;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,Arial,sans-serif;
+}
+header {
+  padding:20px 5%;
+  border-bottom:1px solid #344052;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.logo {font-size:20px;font-weight:800}
+.logo span {color:var(--accent)}
+.tag {
+  background:#263c50;
+  color:#b9d6f1;
+  padding:8px 12px;
+  border-radius:30px;
+  font-size:11px;
+}
+main {
+  width:min(1050px,94%);
+  margin:30px auto;
+}
+.hero {
+  background:linear-gradient(125deg,#283a5b,#222338);
+  border:1px solid #42516a;
+  border-radius:22px;
+  padding:35px;
+}
+h1 {font-size:clamp(28px,5vw,44px);margin:12px 0}
+p {color:var(--muted);line-height:1.7}
+.grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px;
+  margin-top:20px;
+}
+.card {
+  background:var(--card);
+  border:1px solid #344052;
+  border-radius:17px;
+  padding:23px;
+  min-width:0;
+}
+.card h3 {margin-top:0}
+button {
+  border:0;
+  border-radius:10px;
+  padding:12px 18px;
+  background:var(--accent);
+  color:#172232;
+  font-weight:700;
+  cursor:pointer;
+  margin:7px 7px 7px 0;
+}
+button:hover {filter:brightness(1.1)}
+button.secondary {
+  background:#344052;
+  color:white;
+}
+button:disabled {opacity:.55;cursor:not-allowed}
+label {display:block;margin-top:15px;font-size:14px}
+input {
+  width:100%;
+  padding:13px;
+  margin-top:8px;
+  border:1px solid #526078;
+  border-radius:10px;
+  background:#111827;
+  color:white;
+}
+.qr-box {
+  display:grid;
+  place-items:center;
+  width:170px;
+  height:170px;
+  margin:15px auto;
+  background:white;
+  border-radius:12px;
+  padding:12px;
+}
+.qr-box img {
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.url {
+  font-family:monospace;
+  font-size:12px;
+  overflow-wrap:anywhere;
+  background:#111827;
+  padding:12px;
+  border-radius:9px;
+}
+.risk-track {
+  background:#394354;
+  height:9px;
+  border-radius:20px;
+  overflow:hidden;
+  margin:15px 0;
+}
+.risk-fill {
+  height:100%;
+  width:0%;
+  background:var(--accent);
+  transition:width .8s ease;
+}
+.safe {
+  background:#253a35;
+  border:1px solid #719e8e;
+  border-radius:13px;
+  padding:18px;
+  margin-top:16px;
+}
+.warning {
+  background:#382b32;
+  border:1px solid #a86c78;
+  border-radius:13px;
+  padding:18px;
+  margin-top:16px;
+}
+.hidden {display:none}
+.result {
+  padding:16px;
+  background:#111827;
+  border-radius:12px;
+  margin-top:15px;
+  line-height:1.7;
+}
+footer {
+  padding:30px;
+  text-align:center;
+  color:#8998ae;
+  font-size:12px;
+}
+@media(max-width:700px) {
+  .grid {grid-template-columns:1fr}
+  .hero {padding:23px}
+  header {flex-wrap:wrap}
+}
+</style>
+</head>
+
+<body>
+<header>
+  <div class="logo">CAMPUS<span>TECH.</span></div>
+  <span class="tag">EDUCATIONAL QR SECURITY LAB</span>
+</header>
+
+<main>
+<section class="hero">
+  <span class="tag">EXPERIMENT 01 / QR PHISHING</span>
+  <h1>Can you spot the suspicious QR?</h1>
+  <p>
+    Two QR codes can look nearly identical while
+    containing different destinations. Inspect both
+    examples and discover the warning signs before
+    entering any registration information.
+  </p>
+  <p>
+    All destinations in this challenge are fictional.
+    No real college portal is impersonated.
+  </p>
+  <button onclick="document.getElementById('challenge').scrollIntoView({behavior:'smooth'})">
+    Start Security Challenge
+  </button>
+  <button class="secondary" onclick="document.getElementById('registration').scrollIntoView({behavior:'smooth'})">
+    Open Registration Demo
+  </button>
+</section>
+
+<section id="challenge" style="margin-top:30px">
+  <h2>Spot the Fake QR Challenge</h2>
+  <p>Inspect the QR destinations and choose which one contains suspicious indicators.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>QR Code A</h3>
+      <div class="qr-box">
+        <img id="qrA" alt="Demo QR Code A">
+      </div>
+      <p>CampusTech event registration</p>
+      <button class="secondary" onclick="revealQR('A')">
+        Reveal Destination
+      </button>
+      <button onclick="chooseQR('A')">
+        Mark as Suspicious
+      </button>
+      <div id="resultA" class="result hidden"></div>
+    </div>
+
+    <div class="card">
+      <h3>QR Code B</h3>
+      <div class="qr-box">
+        <img id="qrB" alt="Demo QR Code B">
+      </div>
+      <p>CampusTech event registration</p>
+      <button class="secondary" onclick="revealQR('B')">
+        Reveal Destination
+      </button>
+      <button onclick="chooseQR('B')">
+        Mark as Suspicious
+      </button>
+      <div id="resultB" class="result hidden"></div>
+    </div>
+  </div>
+
+  <div id="challengeResult" class="result hidden"
+       aria-live="polite"></div>
+</section>
+
+<section class="card" style="margin-top:22px">
+  <h2>Attack vs Defense Comparison</h2>
+  <div class="grid">
+    <div>
+      <h3 style="color:#e39a9f">Without Inspection</h3>
+      <p>
+        A student scans a QR and trusts the registration
+        page without examining the destination.
+      </p>
+      <p>
+        This creates a potential phishing exposure risk.
+      </p>
+    </div>
+    <div>
+      <h3 style="color:#a6c6b4">With Inspection</h3>
+      <p>
+        A student decodes the QR, checks the URL and
+        verifies the event through official channels.
+      </p>
+      <p>
+        Suspicious indicators can be identified before
+        submitting information.
+      </p>
+    </div>
+  </div>
+  <p>
+    The score is a simple educational indicator,
+    not proof that a link is safe or malicious.
+  </p>
+</section>
+
+<section id="registration" class="card" style="margin-top:22px">
+  <h2>CampusTech Hackathon 2026</h2>
+  <p>
+    24-hour coding challenge • Team participation •
+    Innovation and problem solving
+  </p>
+
+  <h3>Demo Registration</h3>
+  <p>Use fictional information only. No real registration occurs.</p>
+
+  <label for="studentName">Demo Student Name</label>
+  <input id="studentName" placeholder="Demo Student">
+
+  <label for="studentEmail">Demo Email</label>
+  <input id="studentEmail" placeholder="demo@example.com">
+
+  <label for="studentTeam">Team Name</label>
+  <input id="studentTeam" placeholder="Cyber Warriors">
+
+  <button onclick="simulateAttack()">
+    Submit Demo Registration
+  </button>
+
+  <div id="attackResult" class="warning hidden"
+       aria-live="polite">
+    <h3>Potential Phishing Exposure</h3>
+    <p>
+      In a real phishing scenario, a deceptive
+      registration page could collect information
+      entered by a student.
+    </p>
+    <p id="exposureDetails"></p>
+    <p>
+      This demonstration does not send registration
+      information to a server or save it.
+    </p>
+  </div>
+
+  <div id="defenseResult" class="safe hidden">
+    <h3>Defense: Verify Before Registering</h3>
+    <p>
+      Decode the QR destination, verify the organizer,
+      inspect the hostname and avoid submitting
+      sensitive information on unfamiliar websites.
+    </p>
+    <button onclick="resetDemo()">Restart Simulation</button>
+  </div>
+</section>
+</main>
+
+<footer>
+ClickTrace X — QR Phishing Awareness Simulation
+</footer>
+
+<script>
+const genuineURL =
+  "https://campustech.example/event-registration";
+
+const suspiciousURL =
+  "http://verify-account.campustech.example/event-registration";
+
+let suspiciousSide = "B";
+
+function initializeChallenge() {
+  // Use the existing generated QR images via Flask static files.
+  // If the files are not in static/, QR images will be unavailable.
+  document.getElementById("qrA").src =
+    "/static/genuine_event_qr.png";
+
+  document.getElementById("qrB").src =
+    "/static/suspicious_event_qr.png";
+}
+
+function revealQR(side) {
+  const result=document.getElementById("result"+side);
+  const url=side==="A"?genuineURL:suspiciousURL;
+
+  result.classList.remove("hidden");
+  result.textContent="Destination: "+url;
+}
+
+function chooseQR(side) {
+  const result=document.getElementById("challengeResult");
+  result.classList.remove("hidden");
+
+  if(side===suspiciousSide) {
+    result.innerHTML =
+      "<h3>Correct! Suspicious Indicators Found</h3>" +
+      "<p>QR B uses HTTP and includes the keyword " +
+      "'verify-account'. These are warning indicators.</p>" +
+      "<p>Expected heuristic score: 35/100.</p>";
+  } else {
+    result.innerHTML =
+      "<h3>Try Again</h3>" +
+      "<p>QR A has no obvious flags under our basic rules. " +
+      "However, this does not prove that the URL is safe.</p>";
+  }
+}
+
+function simulateAttack() {
+  const name=document.getElementById("studentName").value.trim();
+  const email=document.getElementById("studentEmail").value.trim();
+  const team=document.getElementById("studentTeam").value.trim();
+
+  if(!name||!email||!team) {
+    alert("Please enter fictional demo information.");
+    return;
+  }
+
+  document.getElementById("exposureDetails").textContent =
+    "The form could potentially expose the entered " +
+    "name, email and team information.";
+
+  document.getElementById("attackResult")
+    .classList.remove("hidden");
+
+  document.getElementById("defenseResult")
+    .classList.remove("hidden");
+
+  document.getElementById("attackResult")
+    .scrollIntoView({behavior:"smooth"});
+}
+
+function resetDemo() {
+  ["studentName","studentEmail","studentTeam"].forEach(id=>{
+    document.getElementById(id).value="";
+  });
+
+  document.getElementById("attackResult")
+    .classList.add("hidden");
+
+  document.getElementById("defenseResult")
+    .classList.add("hidden");
+}
+
+initializeChallenge();
+</script>
+</body>
+</html>

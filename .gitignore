@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.db
+*.sqlite*
+*backup*
+*.log
+*.zip
+ngrok.yml
+ngrok.yaml

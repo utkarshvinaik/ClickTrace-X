@@ -1,0 +1,52 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - ClickTrace X</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">ClickTrace X</div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+        </div>
+    </nav>
+
+    <h1>Admin Login</h1>
+    <h2>ClickTrace X Security Center</h2>
+
+    <div class="privacy-box">
+        <h2>Authorized Access Only</h2>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <p style="color:#ff6666;">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <form action="/login" method="POST">
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+
+            <input type="password"
+                   name="password"
+                   placeholder="Enter Admin Password"
+                   autocomplete="current-password"
+                   required>
+
+            <br>
+
+            <button type="submit">Secure Login</button>
+        </form>
+    </div>
+
+    <p>Developed by Utkarsh Vinaik & Isha Negi</p>
+
+</body>
+</html>

@@ -1,0 +1,349 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClickTrace X | Attack & Defense Lab</title>
+<style>
+:root{
+  --bg:#14171d;--panel:#232630;--line:#41434e;
+  --text:#f4ede8;--muted:#b7b2ba;
+  --accent:#d6b9a9;--red:#e6a0a7;--green:#a6c6b4;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Inter,system-ui,Arial,sans-serif;
+}
+main{width:min(1050px,94%);margin:30px auto}
+header{
+  display:flex;justify-content:space-between;
+  align-items:center;gap:12px;flex-wrap:wrap;
+  padding:18px 0;border-bottom:1px solid var(--line);
+}
+h1{font-size:clamp(28px,4vw,44px);margin:18px 0}
+h2{font-size:21px}
+p{color:var(--muted);line-height:1.7}
+.tag{
+  color:var(--accent);font-size:11px;
+  letter-spacing:1.5px;font-weight:700;
+}
+.grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px;margin-top:20px;
+}
+.card{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:18px;padding:24px;min-width:0;
+}
+button{
+  background:var(--accent);color:#2d2324;border:0;
+  border-radius:10px;padding:12px 18px;font-weight:700;
+  cursor:pointer;margin:6px 6px 6px 0;
+}
+button.secondary{
+  background:#3a3d48;color:white;
+  border:1px solid #64616a;
+}
+button.danger{background:#b86672;color:white}
+button:disabled{opacity:.45;cursor:not-allowed}
+input{
+  width:100%;padding:13px;margin:10px 0;
+  border-radius:10px;border:1px solid #66616a;
+  background:#191b23;color:white;
+}
+.result{
+  margin-top:15px;background:#191b23;
+  padding:18px;border-radius:12px;
+  overflow-wrap:anywhere;line-height:1.7;
+}
+.track{
+  height:9px;background:#41414b;
+  border-radius:20px;overflow:hidden;margin:16px 0;
+}
+#riskBar{
+  width:0;height:100%;background:var(--accent);
+  transition:width .7s ease;
+}
+.steps{
+  display:flex;gap:10px;flex-wrap:wrap;margin:22px 0;
+}
+.step{
+  padding:11px 15px;border:1px solid var(--line);
+  border-radius:30px;color:var(--muted);font-size:12px;
+}
+.step.active{background:#41343a;color:white;border-color:var(--accent)}
+.green{color:var(--green)}
+.red{color:var(--red)}
+.hidden{display:none}
+footer{text-align:center;color:#918e98;font-size:12px;padding:30px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <strong>clicktrace x.</strong>
+    <div class="tag">EVENT QR / SECURITY EXPERIMENT</div>
+  </div>
+  <span class="tag">CONTROLLED DEMONSTRATION</span>
+</header>
+
+<h1>Attack. Detect. Defend.</h1>
+<p>
+  A simulated event-registration phishing scenario
+  followed by QR analysis and an in-app blocking decision.
+  Only fictional registration information is used.
+</p>
+
+<div class="steps">
+  <span class="step active" id="step1">01 Attack</span>
+  <span class="step" id="step2">02 Detect</span>
+  <span class="step" id="step3">03 Defend</span>
+  <span class="step" id="step4">04 Results</span>
+</div>
+
+<section class="grid">
+  <div class="card">
+    <div class="tag">PHASE 01 / ATTACK</div>
+    <h2>Event Registration QR</h2>
+    <p>
+      A student receives a QR for a fictional college
+      hackathon and considers entering registration details.
+    </p>
+    <button onclick="simulateAttack()">Run Attack Simulation</button>
+    <div id="attackOutput" class="result">
+      Waiting to start the simulation.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tag">PHASE 02 / DETECT</div>
+    <h2>Scan the QR Destination</h2>
+    <p>Upload the suspicious demo QR image.</p>
+    <input type="file" id="qrFile" accept="image/png,image/jpeg">
+    <button onclick="analyzeQR()">Analyze QR</button>
+    <div class="track"><div id="riskBar"></div></div>
+    <div id="scanOutput" class="result">
+      No QR analyzed yet.
+    </div>
+  </div>
+</section>
+
+<section class="grid">
+  <div class="card">
+    <div class="tag">PHASE 03 / DEFEND</div>
+    <h2>Registration Access Control</h2>
+    <p>
+      The local demo can prevent progression to its
+      registration form when the QR is flagged.
+    </p>
+    <button id="blockButton" onclick="blockRegistration()" disabled>
+      Block Registration
+    </button>
+    <button class="secondary" id="allowButton"
+            onclick="allowRegistration()" disabled>
+      Allow Demo
+    </button>
+    <div id="defenseOutput" class="result">
+      Scan the QR before selecting a defense action.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="tag">PHASE 04 / RESULTS</div>
+    <h2>Attack vs Defense</h2>
+    <div id="finalOutput" class="result">
+      Complete the simulation to view results.
+    </div>
+    <button class="secondary" onclick="resetLab()">
+      Restart Experiment
+    </button>
+  </div>
+</section>
+
+<footer>ClickTrace X — Educational QR Phishing Defense Lab</footer>
+</main>
+
+<script>
+let attackStarted=false;
+let scanCompleted=false;
+let scannedURL="";
+let riskScore=0;
+let defenseDecision="";
+
+function setStep(number){
+  for(let i=1;i<=4;i++){
+    document.getElementById("step"+i)
+      .classList.toggle("active",i===number);
+  }
+}
+
+function simulateAttack(){
+  attackStarted=true;
+  scanCompleted=false;
+  scannedURL="";
+  riskScore=0;
+  defenseDecision="";
+
+  document.getElementById("attackOutput").textContent=
+    "Simulated attack: A student encounters an unfamiliar " +
+    "event registration QR. A deceptive page could request " +
+    "personal information. No real data is collected.";
+
+  document.getElementById("scanOutput").textContent=
+    "Upload the suspicious QR to inspect its destination.";
+
+  document.getElementById("defenseOutput").textContent=
+    "Waiting for QR analysis.";
+
+  document.getElementById("finalOutput").textContent=
+    "Experiment in progress.";
+
+  document.getElementById("riskBar").style.width="0%";
+  document.getElementById("blockButton").disabled=true;
+  document.getElementById("allowButton").disabled=true;
+  document.getElementById("qrFile").value="";
+
+  setStep(2);
+}
+
+async function analyzeQR(){
+  if(!attackStarted){
+    alert("Start the attack simulation first.");
+    return;
+  }
+
+  const file=document.getElementById("qrFile").files[0];
+  if(!file){
+    alert("Choose a QR image first.");
+    return;
+  }
+
+  const form=new FormData();
+  form.append("qr_image",file);
+
+  const output=document.getElementById("scanOutput");
+  output.textContent="Analyzing QR destination...";
+
+  try{
+    const response=await fetch("/qr-scan",{
+      method:"POST",body:form
+    });
+    const data=await response.json();
+
+    if(!response.ok)throw Error(data.error||"Scan failed");
+
+    scannedURL=data.decoded_url;
+    riskScore=data.score;
+    scanCompleted=true;
+
+    output.replaceChildren();
+
+    const heading=document.createElement("h3");
+    heading.textContent=data.status+" — "+data.score+"/100";
+
+    const destination=document.createElement("p");
+    destination.textContent="Destination: "+scannedURL;
+
+    const warnings=document.createElement("ul");
+    data.warnings.forEach(w=>{
+      const li=document.createElement("li");
+      li.textContent=w;
+      warnings.appendChild(li);
+    });
+
+    output.append(heading,destination,warnings);
+
+    document.getElementById("riskBar").style.width=
+      riskScore+"%";
+
+    document.getElementById("blockButton").disabled=false;
+    document.getElementById("allowButton").disabled=false;
+
+    document.getElementById("defenseOutput").textContent=
+      "Analysis complete. Choose Block or Allow for this " +
+      "controlled demonstration.";
+
+    setStep(3);
+
+  }catch(error){
+    scanCompleted=false;
+    output.textContent="Scan failed: "+error.message;
+  }
+}
+
+function blockRegistration(){
+  if(!scanCompleted)return;
+
+  defenseDecision="Blocked";
+
+  document.getElementById("defenseOutput").textContent=
+    "Registration blocked inside ClickTrace X. " +
+    "No registration form was opened.";
+
+  showResults();
+}
+
+function allowRegistration(){
+  if(!scanCompleted)return;
+
+  defenseDecision="Allowed";
+
+  document.getElementById("defenseOutput").textContent=
+    "The local demonstration was allowed to proceed. " +
+    "This does not establish that the destination is safe.";
+
+  showResults();
+}
+
+function showResults(){
+  const result=document.getElementById("finalOutput");
+  result.replaceChildren();
+
+  const heading=document.createElement("h3");
+  heading.textContent=
+    defenseDecision==="Blocked"?
+    "Defense Applied — Registration Blocked":
+    "Demo Allowed — Risk Still Present";
+
+  const details=document.createElement("p");
+  details.textContent=
+    "QR risk score: "+riskScore+"/100. "+
+    "Decision: "+defenseDecision+". "+
+    (defenseDecision==="Blocked"?
+    "No registration progression occurred in this lab.":
+    "The simulated destination was allowed, but no " +
+    "personal information was collected.");
+
+  result.append(heading,details);
+  setStep(4);
+}
+
+function resetLab(){
+  attackStarted=false;
+  scanCompleted=false;
+  scannedURL="";
+  riskScore=0;
+  defenseDecision="";
+
+  document.getElementById("attackOutput").textContent=
+    "Waiting to start the simulation.";
+  document.getElementById("scanOutput").textContent=
+    "No QR analyzed yet.";
+  document.getElementById("defenseOutput").textContent=
+    "Scan the QR before selecting a defense action.";
+  document.getElementById("finalOutput").textContent=
+    "Complete the simulation to view results.";
+  document.getElementById("riskBar").style.width="0%";
+  document.getElementById("qrFile").value="";
+  document.getElementById("blockButton").disabled=true;
+  document.getElementById("allowButton").disabled=true;
+
+  setStep(1);
+}
+</script>
+</body>
+</html>

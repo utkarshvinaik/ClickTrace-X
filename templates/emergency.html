@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency Shield - ClickTrace X</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">ClickTrace X</div>
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/attack">Attack Lab</a>
+            <a href="/privacy">Privacy Shield</a>
+            <a href="/emergency">Emergency Shield</a>
+            <a href="/sessions">Sessions</a>
+        </div>
+    </nav>
+
+    <h1>Smart Emergency Shield</h1>
+    <h2>Automatic GPS Protection</h2>
+
+    <p>
+        Select a test session to monitor.
+        GPS updates stop when the backend
+        marks that session as STOPPED.
+        Coordinates stay in this browser.
+    </p>
+
+    <div class="privacy-box">
+        <h2>Select Active Session</h2>
+
+        {% if active_sessions %}
+        <select id="session-select">
+            {% for item in active_sessions %}
+            <option value="{{ item['id'] }}">
+                {{ item["session_name"] }} - #{{ item["id"] }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <br>
+
+        <button onclick="startTracking()">
+            Start GPS Test
+        </button>
+
+        <button onclick="stopSelectedSession()"
+                style="background:#ff4444;color:white;">
+            EMERGENCY STOP
+        </button>
+
+        {% else %}
+        <p>No active sessions available.</p>
+        <a href="/sessions">Create Test Session</a>
+        {% endif %}
+    </div>
+
+    <p id="session-status">Session Status: INACTIVE</p>
+    <p id="location-status">GPS tracking is OFF.</p>
+    <p id="backend-status">Backend Status: Ready</p>
+
+    <a href="/sessions">View Session Dashboard</a>
+
+    <script>
+        let watchId = null;
+        let monitorId = null;
+        let selectedSessionId = null;
+        let generation = 0;
+        let checking = false;
+
+        const csrfToken = "{{ csrf_token }}";
+
+        function stopLocalTracking(message) {
+            generation++;
+
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+
+            if (monitorId !== null) {
+                clearInterval(monitorId);
+                monitorId = null;
+            }
+
+            selectedSessionId = null;
+
+            document.getElementById("session-status")
+                .textContent = message;
+
+            document.getElementById("location-status")
+                .textContent = "GPS tracking is OFF.";
+        }
+
+        async function checkSessionStatus() {
+            if (selectedSessionId === null || checking) {
+                return;
+            }
+
+            checking = true;
+            const id = selectedSessionId;
+
+            try {
+                const response = await fetch(
+                    "/api/session-status/" + id,
+                    { cache: "no-store" }
+                );
+
+                if (!response.ok) {
+                    stopLocalTracking(
+                        "Session Status: STOPPED - Verification failed"
+                    );
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (selectedSessionId !== id) {
+                    return;
+                }
+
+                if (data.status !== "ACTIVE") {
+                    stopLocalTracking(
+                        "Session Status: AUTO-STOPPED"
+                    );
+
+                    document.getElementById("backend-status")
+                        .textContent =
+                        "Backend Status: Session stopped.";
+                }
+
+            } catch (error) {
+                stopLocalTracking(
+                    "Session Status: STOPPED - Connection lost"
+                );
+            } finally {
+                checking = false;
+            }
+        }
+
+        async function startTracking() {
+            if (watchId !== null || monitorId !== null) {
+                return;
+            }
+
+            const select =
+                document.getElementById("session-select");
+
+            if (!select || !select.value) {
+                alert("Select an active session.");
+                return;
+            }
+
+            if (!navigator.geolocation) {
+                alert("GPS not supported.");
+                return;
+            }
+
+            const id = select.value;
+            const currentGeneration = ++generation;
+            selectedSessionId = id;
+
+            try {
+                const response = await fetch(
+                    "/api/session-status/" + id,
+                    { cache: "no-store" }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Session verification failed");
+                }
+
+                const data = await response.json();
+
+                if (
+                    currentGeneration !== generation ||
+                    selectedSessionId !== id
+                ) {
+                    return;
+                }
+
+                if (data.status !== "ACTIVE") {
+                    stopLocalTracking("Session is not active.");
+                    return;
+                }
+
+                document.getElementById("session-status")
+                    .textContent =
+                    "Session Status: REQUESTING GPS PERMISSION";
+
+                watchId = navigator.geolocation.watchPosition(
+                    function(position) {
+                        if (currentGeneration !== generation) {
+                            return;
+                        }
+
+                        document.getElementById("session-status")
+                            .textContent =
+                            "Session Status: GPS ACTIVE";
+
+                        document.getElementById("location-status")
+                            .textContent =
+                            "Local GPS: " +
+                            position.coords.latitude + ", " +
+                            position.coords.longitude;
+                    },
+
+                    function(error) {
+                        if (currentGeneration !== generation) {
+                            return;
+                        }
+
+                        stopLocalTracking(
+                            "GPS Error: " + error.message
+                        );
+                    }
+                );
+
+                monitorId = setInterval(
+                    checkSessionStatus, 3000
+                );
+
+                document.getElementById("backend-status")
+                    .textContent =
+                    "Backend Status: Monitoring session " + id;
+
+            } catch (error) {
+                if (currentGeneration === generation) {
+                    stopLocalTracking(
+                        "Session verification failed."
+                    );
+                }
+            }
+        }
+
+        async function stopSelectedSession() {
+            const select =
+                document.getElementById("session-select");
+
+            const id = selectedSessionId ||
+                (select ? select.value : null);
+
+            if (!id) {
+                alert("Select a session.");
+                return;
+            }
+
+            stopLocalTracking("Session Status: STOPPED");
+
+            document.getElementById("backend-status")
+                .textContent =
+                "Backend Status: Sending stop request...";
+
+            try {
+                const response = await fetch(
+                    "/stop-session/" + id,
+                    {
+                        method: "POST",
+                        headers: {
+                            "X-CSRF-Token": csrfToken
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Stop failed");
+                }
+
+                document.getElementById("backend-status")
+                    .textContent =
+                    "Backend Status: Selected session stopped.";
+
+            } catch (error) {
+                document.getElementById("backend-status")
+                    .textContent =
+                    "Backend Status: Stop request failed.";
+            }
+        }
+
+        window.addEventListener("pagehide", function() {
+            stopLocalTracking("Session Status: CLOSED");
+        });
+    </script>
+
+</body>
+</html>

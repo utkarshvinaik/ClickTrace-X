@@ -1,0 +1,247 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Privacy Shield - ClickTrace X</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+    </script>
+
+    <style>
+        #privacy-map {
+            height: 420px;
+            max-width: 900px;
+            margin: 25px auto;
+            border: 2px solid #00ff99;
+            border-radius: 12px;
+        }
+
+        .privacy-controls {
+            max-width: 800px;
+            margin: 20px auto;
+        }
+
+        .privacy-note {
+            background: #1e293b;
+            border-radius: 10px;
+            padding: 15px;
+            max-width: 700px;
+            margin: 20px auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="logo">ClickTrace X</div>
+
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/attack">Attack Lab</a>
+            <a href="/privacy">Privacy Shield</a>
+            <a href="/emergency">Emergency Shield</a>
+            <a href="/sessions">Sessions</a>
+        </div>
+    </nav>
+
+    <h1>Location Privacy Shield</h1>
+
+    <h2>Protect Your GPS Location</h2>
+
+    <p>
+        Choose between blocking location,
+        showing an approximate area,
+        or displaying precise coordinates.
+    </p>
+
+    <div class="privacy-controls">
+
+        <button onclick="blockLocation()">
+            Block Location
+        </button>
+
+        <button onclick="showLocation(false)">
+            Approximate Location
+        </button>
+
+        <button onclick="showLocation(true)">
+            Precise Location
+        </button>
+
+    </div>
+
+    <p id="privacy-result">
+        Privacy Shield ready. GPS is OFF.
+    </p>
+
+    <div id="privacy-map"></div>
+
+    <div class="privacy-note">
+        <p id="privacy-details">
+            No location information displayed.
+        </p>
+    </div>
+
+    <a href="/">Back to Home</a>
+
+    <script>
+
+        // Create map
+        const map = L.map("privacy-map").setView(
+            [20.5937, 78.9629], 5
+        );
+
+        L.tileLayer(
+            "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            {
+                attribution:
+                    '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+            }
+        ).addTo(map);
+
+        let marker = null;
+        let circle = null;
+        let requestNumber = 0;
+
+        function clearMap() {
+
+            if (marker !== null) {
+                map.removeLayer(marker);
+                marker = null;
+            }
+
+            if (circle !== null) {
+                map.removeLayer(circle);
+                circle = null;
+            }
+        }
+
+        function blockLocation() {
+
+            requestNumber++;
+            clearMap();
+
+            document.getElementById("privacy-result")
+                .textContent =
+                "Location blocked. No new GPS request.";
+
+            document.getElementById("privacy-details")
+                .textContent =
+                "No location information displayed.";
+        }
+
+        function showLocation(exact) {
+
+            const currentRequest = ++requestNumber;
+
+            clearMap();
+
+            if (!navigator.geolocation) {
+                document.getElementById("privacy-result")
+                    .textContent =
+                    "Geolocation is not supported.";
+                return;
+            }
+
+            document.getElementById("privacy-result")
+                .textContent =
+                "Requesting location permission...";
+
+            navigator.geolocation.getCurrentPosition(
+
+                function(position) {
+
+                    if (currentRequest !== requestNumber) {
+                        return;
+                    }
+
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+
+                    clearMap();
+
+                    if (exact) {
+
+                        marker = L.marker([lat, lng])
+                            .addTo(map);
+
+                        map.setView([lat, lng], 16);
+
+                        document.getElementById("privacy-result")
+                            .textContent =
+                            "Precise Location Mode ACTIVE";
+
+                        document.getElementById("privacy-details")
+                            .textContent =
+                            "Precise coordinates: " +
+                            lat.toFixed(6) + ", " +
+                            lng.toFixed(6);
+
+                    } else {
+
+                        const approxLat =
+                            Math.round(lat * 10) / 10;
+
+                        const approxLng =
+                            Math.round(lng * 10) / 10;
+
+                        circle = L.circle(
+                            [approxLat, approxLng],
+                            {
+                                radius: 15000,
+                                color: "#00ff99",
+                                fillOpacity: 0.15
+                            }
+                        ).addTo(map);
+
+                        map.setView(
+                            [approxLat, approxLng], 10
+                        );
+
+                        document.getElementById("privacy-result")
+                            .textContent =
+                            "Approximate Location Mode ACTIVE";
+
+                        document.getElementById("privacy-details")
+                            .textContent =
+                            "Approximate area displayed. " +
+                            "Exact coordinates hidden.";
+                    }
+                },
+
+                function(error) {
+
+                    if (currentRequest !== requestNumber) {
+                        return;
+                    }
+
+                    document.getElementById("privacy-result")
+                        .textContent =
+                        "Location error: " + error.message;
+                },
+
+                {
+                    enableHighAccuracy: exact,
+                    timeout: 15000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+    </script>
+
+</body>
+</html>

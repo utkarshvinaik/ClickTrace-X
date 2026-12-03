@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session Dashboard - ClickTrace X</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="logo">ClickTrace X</div>
+
+        <div class="nav-links">
+            <a href="/">Home</a>
+            <a href="/attack">Attack Lab</a>
+            <a href="/privacy">Privacy Shield</a>
+            <a href="/emergency">Emergency Shield</a>
+            <a href="/sessions">Sessions</a>
+        </div>
+
+        <form action="/logout" method="POST">
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+            <button type="submit">Logout</button>
+        </form>
+    </nav>
+
+    <h1>Session Dashboard</h1>
+    <h2>Protected Admin Panel</h2>
+    <p>Manage authorized test sessions.</p>
+
+    <div class="privacy-box">
+
+        <form action="/start-session" method="POST">
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+            <button type="submit">Start New Session</button>
+        </form>
+
+        <form action="/stop-session" method="POST">
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+            <button type="submit"
+                    style="background:#ff4444;color:white;">
+                EMERGENCY STOP ALL
+            </button>
+        </form>
+
+    </div>
+
+    <h2>Saved Sessions</h2>
+
+    <div class="session-list">
+        {% for item in sessions %}
+
+        <div class="session-card">
+            <h3>{{ item["session_name"] }}</h3>
+            <p>Session ID: {{ item["id"] }}</p>
+            <p>Status: {{ item["status"] }}</p>
+            <p>Created: {{ item["created_at"] }}</p>
+
+            {% if item["status"] == "ACTIVE" %}
+            <form action="/stop-session/{{ item['id'] }}"
+                  method="POST">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token }}">
+
+                <button type="submit"
+                        style="background:#ff4444;color:white;">
+                    Stop This Session
+                </button>
+            </form>
+            {% else %}
+            <p style="color:#00ff99;">Session already stopped</p>
+            {% endif %}
+        </div>
+
+        {% else %}
+        <p>No sessions found.</p>
+        {% endfor %}
+    </div>
+
+</body>
+</html>
