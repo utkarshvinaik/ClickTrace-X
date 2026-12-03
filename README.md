@@ -87,3 +87,14 @@ University of Petroleum and Energy Studies (UPES)
 ## Disclaimer
 
 This project was developed for academic and educational cybersecurity purposes. It is intended for authorized testing and security awareness.
+## Project Screenshots
+
+### Homepage
+![Homepage](screenshots/homepage.webp.png)
+
+### Application Demonstration
+![Demo 1](screenshots/Screenshot%202026-12-03%20144239.png)
+
+![Demo 2](screenshots/Screenshot%202026-12-03%20144250.png)
+
+![Demo 3](screenshots/Screenshot%202026-12-03%20144405.png)
