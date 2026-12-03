@@ -12,3 +12,5 @@ python-dotenv==1.2.4
 qrcode==8.2
 reportlab==5.1.0
 Werkzeug==3.1.9
+
+gunicorn
